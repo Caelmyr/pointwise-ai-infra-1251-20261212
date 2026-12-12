@@ -5,11 +5,18 @@ import sqlite3
 
 from paperreach.editions import service as editions
 from paperreach.orders import service as orders
+from paperreach.orders import worklist
 from paperreach.readings import service as readings
+from paperreach.receipts import journal
 from paperreach.receipts import service as receipts
 from paperreach.stock import service as stock
 
 SCHEMA = '\n'.join((stock.SCHEMA, editions.SCHEMA, readings.SCHEMA, orders.SCHEMA, receipts.SCHEMA))
+
+# Additive migrations for ledgers created before feed reserve and leader
+# reserve were recorded. New columns default to zero, so historical tickets and
+# receipts keep their original meaning.
+MIGRATIONS = worklist.MIGRATIONS + journal.MIGRATIONS
 
 
 @contextmanager
@@ -33,6 +40,11 @@ def initialize(path):
 def install(db):
     db.execute('PRAGMA journal_mode = WAL')
     db.executescript('BEGIN IMMEDIATE;\n' + SCHEMA + '\nCOMMIT;')
+    columns = {table: {column[1] for column in db.execute(f'PRAGMA table_info({table})')}
+               for table, _, _ in MIGRATIONS}
+    for table, column, statement in MIGRATIONS:
+        if column not in columns[table]:
+            db.execute(statement)
 
 
 @contextmanager

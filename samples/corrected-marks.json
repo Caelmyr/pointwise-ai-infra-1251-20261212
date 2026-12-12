@@ -1,0 +1,11 @@
+{
+  "edition": "corrected",
+  "readings": [
+    {"coupon": "a", "condition": "flat", "edge": "left", "mark": 0},
+    {"coupon": "a", "condition": "flat", "edge": "right", "mark": 26},
+    {"coupon": "b", "condition": "flat", "edge": "left", "mark": 4},
+    {"coupon": "b", "condition": "flat", "edge": "right", "mark": 30},
+    {"coupon": "c", "condition": "flat", "edge": "left", "mark": 8},
+    {"coupon": "c", "condition": "flat", "edge": "right", "mark": 34}
+  ]
+}

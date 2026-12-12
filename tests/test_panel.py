@@ -72,13 +72,21 @@ class TestPanel(WorkshopCase):
     def test_active_panel_does_not_mix_observations_from_later_edition(self):
         old = self.activate()
         before = self.run_action('panel', edition=old['edition'])
-        new = self.activate('unusual', 2, ((0, 907), (4, 909), (8, 911)))
+        # The later edition fails the per-coupon cutting evidence even though its
+        # margin panel still computes; it stays sealed but never becomes active.
+        self.edition('unusual', 2)
+        self.run_action('submit', edition='unusual',
+                        readings=make_marks([(0, 907), (4, 909), (8, 911)]))
+        new = self.run_action('edition-seal', edition='unusual')
+        with self.assertRaisesRegex(Rejected, 'not allowed for new cutting'):
+            self.run_action('edition-activate', edition='unusual')
         self.reopen()
         retained = self.run_action('panel', edition='spring')
         after = self.run_action('panel', edition=new['edition'])
         self.assertEqual(before, retained)
         self.assertNotEqual(after['mean_span_error'], retained['mean_span_error'])
         self.assertEqual(after['status'], 'review')
+        self.assertEqual(self.run_action('evidence', edition='unusual')['status'], 'review')
 
     def test_negative_coordinates_use_the_same_physical_units(self):
         self.activate(points=((-90, -70), (-70, -49), (-49, -31)))

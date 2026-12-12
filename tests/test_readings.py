@@ -48,10 +48,28 @@ class TestReading(WorkshopCase):
         self.assertEqual(self.run_action('edition', edition='spring')['seal'], issue['seal'])
 
     def test_mark_changes_account_for_replacements_and_missing_rows(self):
-        self.activate()
-        self.activate('update', 2, ((0, 20), (4, 29)))
+        # Four coupons in the baseline so the later edition can drop one coupon
+        # and still keep three supporting coupons for activation.
+        self.edition()
+        baseline = make_marks([(0, 20), (4, 24), (8, 28)])
+        baseline += make_marks([(12, 32)])
+        baseline[-2]['coupon'] = baseline[-1]['coupon'] = 'c0003'
+        self.run_action('submit', edition='spring', readings=baseline)
+        self.run_action('edition-seal', edition='spring')
+        self.run_action('edition-activate', edition='spring')
+        self.edition('update', 2)
+        self.run_action('submit', edition='update', readings=[
+            {'coupon': 'c0000', 'condition': 'flat', 'edge': 'left', 'mark': 0},
+            {'coupon': 'c0000', 'condition': 'flat', 'edge': 'right', 'mark': 20},
+            {'coupon': 'c0001', 'condition': 'flat', 'edge': 'left', 'mark': 4},
+            {'coupon': 'c0001', 'condition': 'flat', 'edge': 'right', 'mark': 29},
+            {'coupon': 'c0003', 'condition': 'flat', 'edge': 'left', 'mark': 12},
+            {'coupon': 'c0003', 'condition': 'flat', 'edge': 'right', 'mark': 32},
+        ])
+        self.run_action('edition-seal', edition='update')
+        self.run_action('edition-activate', edition='update')
         result = self.run_action('mark-changes', earlier='spring', later='update')
-        self.assertEqual(result['identical'], 3)
+        self.assertEqual(result['identical'], 5)
         self.assertEqual([entry['before']['mark'] for entry in result['changed']], [24])
         self.assertEqual([entry['mark'] for entry in result['removed']], [8, 28])
 

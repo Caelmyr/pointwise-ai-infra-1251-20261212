@@ -1,3 +1,4 @@
+from paperreach.evidence import service as evidence
 from paperreach.readings import service as readings
 from paperreach.values import Rejected, key, record
 
@@ -52,6 +53,10 @@ def activate(db, data):
     issue = get(db, data['edition'])
     if issue.seal is None:
         raise Rejected('only a sealed edition can be activated')
+    report = evidence.report_for(db, issue)
+    if report.status != 'qualified':
+        raise Rejected(
+            'edition evidence is not allowed for new cutting: ' + ', '.join(report.reasons))
     current = catalog.active(db, *issue.settings.scope)
     if current and current.settings.serial > issue.settings.serial:
         raise Rejected('a later edition is already active')

@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS cutting_tickets (
     end INTEGER NOT NULL CHECK(end > start),
     edition TEXT NOT NULL REFERENCES editions(edition),
     seal TEXT NOT NULL,
+    feed_reserve INTEGER NOT NULL DEFAULT 0 CHECK(feed_reserve >= 0),
     PRIMARY KEY ("order", plan)
 );
 CREATE INDEX IF NOT EXISTS work_orders_station ON work_orders(station, state, "order");
@@ -59,9 +60,15 @@ def history(db, ident):
 
 def write_plan(db, ticket):
     db.execute('''
-        INSERT INTO cutting_tickets("order", plan, roll, start, end, edition, seal)
-        VALUES (:order,:plan,:roll,:start,:end,:edition,:seal)
+        INSERT INTO cutting_tickets("order", plan, roll, start, end, edition, seal, feed_reserve)
+        VALUES (:order,:plan,:roll,:start,:end,:edition,:seal,:feed_reserve)
     ''', ticket.payload())
+
+
+MIGRATIONS = (
+    ('cutting_tickets', 'feed_reserve',
+     'ALTER TABLE cutting_tickets ADD COLUMN feed_reserve INTEGER NOT NULL DEFAULT 0'),
+)
 
 
 def resolve(db, ident, state):

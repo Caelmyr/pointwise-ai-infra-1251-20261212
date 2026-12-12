@@ -30,11 +30,14 @@ class TestOrder(WorkshopCase):
         with self.assertRaisesRegex(Rejected, 'wrong paper grade'):
             self.ticket()
 
-    def test_underweight_panel_cannot_open_ticket(self):
+    def test_underweight_evidence_cannot_open_ticket(self):
         self.roll()
-        self.activate(points=((0, 20),))
+        # One coupon can never satisfy the configured floor of three coupons.
+        with self.assertRaisesRegex(Rejected, 'not allowed for new cutting'):
+            self.activate(points=((0, 20),))
+        self.assertEqual(self.run_action('editions', station='east', condition='flat')['active'], None)
         self.order()
-        with self.assertRaisesRegex(Rejected, 'does not qualify'):
+        with self.assertRaisesRegex(Rejected, 'no active edition'):
             self.ticket()
         self.assertEqual(self.run_action('order', order='mount')['plans'], [])
 

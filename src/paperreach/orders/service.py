@@ -1,5 +1,5 @@
 from paperreach.editions import service as editions
-from paperreach.panel import service as panel
+from paperreach.evidence import service as evidence
 from paperreach.stock import service as stock
 from paperreach.values import Rejected, key, record
 
@@ -50,23 +50,77 @@ def queue(db, data):
     return {'station': station, 'state': state, 'orders': [dict(row) for row in rows]}
 
 
+def active_evidence(db, order):
+    """Only the active qualified edition of this station and condition can cut."""
+    issue = editions.current(db, order.station, order.condition)
+    report = evidence.report_for(db, issue)
+    if report.status != 'qualified':
+        raise Rejected('current bench evidence does not qualify: ' + ', '.join(report.reasons))
+    return issue, report
+
+
 def prepare(db, data):
     request = PlanRequest.from_payload(data)
     order = pending(db, request.order)
     roll = stock.get(db, request.roll)
     if roll.material.grade != order.grade:
         raise Rejected('selected roll has the wrong paper grade')
-    start, end = stock.next_span(roll, order.length)
-    issue = editions.current(db, order.station, order.condition)
-    if panel.inspect(db, issue).status != 'qualified':
-        raise Rejected('current bench panel does not qualify')
+    issue, report = active_evidence(db, order)
+    reserve = report.feed_reserve
+    geometry = stock.planned_cut(roll, order.length, reserve)
+    if geometry['trim'] > order.trim_limit:
+        raise Rejected(
+            f"feed reserve needs {geometry['trim']} mm of trim but trim_limit is {order.trim_limit}")
     previous = worklist.latest(db, order.order)
     serial = 1 if previous is None else previous.plan + 1
-    ticket = Ticket(order.order, serial, roll.material.roll, start, end, issue.settings.edition, issue.seal)
+    ticket = Ticket(order.order, serial, roll.material.roll, geometry['start'], geometry['end'],
+                    issue.settings.edition, issue.seal, reserve)
     if previous and (previous.payload() | {'plan': serial}) == ticket.payload():
         return previous.payload()
     worklist.write_plan(db, ticket)
     return ticket.payload()
+
+
+def order_fit(db, data):
+    """Read-only view of every currently confirmable roll for a pending order.
+
+    Selection order is deterministic: working rolls before reserve rolls, then
+    rolls whose registered leader covers the reserve (no face trim), then less
+    trim, then more remaining length, then the roll identifier.
+    """
+    record(data, ('order',))
+    order = pending(db, data['order'])
+    try:
+        issue, report = active_evidence(db, order)
+    except Rejected as blocked:
+        return {'order': order.order, 'ready': False, 'reasons': [str(blocked)],
+                'evidence': None, 'options': [], 'selection': []}
+    options = []
+    for balance in stock.balances_for_grade(db, order.grade):
+        if balance.retired:
+            continue
+        try:
+            geometry = stock.planned_cut(balance, order.length, report.feed_reserve)
+        except Rejected:
+            continue
+        if geometry['trim'] > order.trim_limit:
+            continue
+        options.append({
+            'roll': balance.material.roll, 'kind': balance.material.kind,
+            'lot': balance.material.lot, 'start': geometry['start'], 'end': geometry['end'],
+            'trim': geometry['trim'], 'leader_reserve': geometry['leader_reserve'],
+            'remaining_after': geometry['remaining_after'],
+        })
+    ranked = sorted(options, key=lambda item: (
+        0 if item['kind'] == 'working' else 1, 0 if item['trim'] == 0 else 1,
+        item['trim'], -item['remaining_after'], item['roll']))
+    return {
+        'order': order.order, 'ready': bool(ranked),
+        'reasons': [] if ranked else ['no-fitting-material'],
+        'evidence': {'edition': issue.settings.edition, 'seal': issue.seal,
+                     'feed_reserve': report.feed_reserve, 'status': report.status},
+        'options': options, 'selection': [item['roll'] for item in ranked],
+    }
 
 
 def placement(db, ident):

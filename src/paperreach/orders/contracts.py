@@ -37,6 +37,7 @@ class Ticket:
     end: int
     edition: str
     seal: str
+    feed_reserve: int = 0
 
     def payload(self):
         return asdict(self)

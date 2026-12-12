@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS cut_receipts (
     edition TEXT NOT NULL REFERENCES editions(edition),
     seal TEXT NOT NULL,
     operator TEXT NOT NULL,
+    leader_reserve INTEGER NOT NULL DEFAULT 0 CHECK(leader_reserve >= 0),
     FOREIGN KEY ("order", plan) REFERENCES cutting_tickets("order", plan),
     UNIQUE (roll, prior_edge),
     UNIQUE (roll, end)
@@ -34,8 +35,10 @@ def by_order(db, order):
 
 def store(db, receipt):
     db.execute('''
-        INSERT INTO cut_receipts(request,"order",plan,roll,lot,prior_edge,start,end,edition,seal,operator)
-        VALUES(:request,:order,:plan,:roll,:lot,:prior_edge,:start,:end,:edition,:seal,:operator)
+        INSERT INTO cut_receipts(request,"order",plan,roll,lot,prior_edge,start,end,edition,seal,
+                                 operator,leader_reserve)
+        VALUES(:request,:order,:plan,:roll,:lot,:prior_edge,:start,:end,:edition,:seal,
+               :operator,:leader_reserve)
     ''', asdict(receipt))
 
 
@@ -45,3 +48,9 @@ def list_on(db, roll=None):
     else:
         rows = db.execute('SELECT * FROM cut_receipts WHERE roll = ? ORDER BY prior_edge', (roll,))
     return (CutReceipt(**dict(row)) for row in rows)
+
+
+MIGRATIONS = (
+    ('cut_receipts', 'leader_reserve',
+     'ALTER TABLE cut_receipts ADD COLUMN leader_reserve INTEGER NOT NULL DEFAULT 0'),
+)

@@ -3,6 +3,7 @@ from typing import Callable
 
 from paperreach.benchwork import service as benchwork
 from paperreach.editions import service as editions
+from paperreach.evidence import service as evidence
 from paperreach.orders import service as orders
 from paperreach.panel import service as panel
 from paperreach.receipts import service as receipts
@@ -44,9 +45,11 @@ WORKSHOP = (
     Action('editions', 'editions', editions.timeline),
     Action('panel', 'panel', panel.show),
     Action('panel-compare', 'panel/compare', panel.compare),
+    Action('evidence', 'panel/evidence', evidence.show),
     Action('order-open', 'orders/open', orders.create, True),
     Action('order', 'orders/detail', orders.show),
     Action('queue', 'orders', orders.queue),
+    Action('order-fit', 'orders/fit', orders.order_fit),
     Action('prepare', 'orders/prepare', orders.prepare, True),
     Action('void', 'orders/void', orders.void, True),
     Action('preflight', 'bench/preflight', benchwork.preflight),

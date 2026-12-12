@@ -16,6 +16,7 @@ class CutReceipt:
     edition: str
     seal: str
     operator: str
+    leader_reserve: int = 0
 
     @property
     def trimmed(self):

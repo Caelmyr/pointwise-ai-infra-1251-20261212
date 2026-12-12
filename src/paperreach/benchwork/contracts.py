@@ -48,6 +48,7 @@ class Verification:
     balance: Balance | None
     scanned: Decision
     material: Decision | None
+    geometry: dict | None = None
 
     @property
     def ready(self):
@@ -60,5 +61,6 @@ class Verification:
             'stock': self.balance.payload() if self.balance else None,
             'scanner': self.scanned.payload(),
             'material': self.material.payload() if self.material else None,
+            'geometry': self.geometry,
             'ready': self.ready,
         }

@@ -1,11 +1,11 @@
 {
-  "edition":"spring",
-  "readings":[
-    {"coupon":"c0","condition":"flat","edge":"left","mark":0},
-    {"coupon":"c0","condition":"flat","edge":"right","mark":20},
-    {"coupon":"c1","condition":"flat","edge":"left","mark":4},
-    {"coupon":"c1","condition":"flat","edge":"right","mark":24},
-    {"coupon":"c2","condition":"flat","edge":"left","mark":8},
-    {"coupon":"c2","condition":"flat","edge":"right","mark":28}
+  "edition": "common",
+  "readings": [
+    {"coupon": "a", "condition": "flat", "edge": "left", "mark": 0},
+    {"coupon": "a", "condition": "flat", "edge": "right", "mark": 20},
+    {"coupon": "b", "condition": "flat", "edge": "left", "mark": 4},
+    {"coupon": "b", "condition": "flat", "edge": "right", "mark": 24},
+    {"coupon": "c", "condition": "flat", "edge": "left", "mark": 8},
+    {"coupon": "c", "condition": "flat", "edge": "right", "mark": 28}
   ]
 }

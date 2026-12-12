@@ -44,6 +44,10 @@ def overview(db, data):
     }
 
 
+def balances_for_grade(db, grade):
+    return [ledger.balance(row) for row in ledger.for_grade(db, grade)]
+
+
 def retire(db, data):
     record(data, ('roll',))
     item = get(db, data['roll'])
@@ -57,6 +61,28 @@ def next_span(balance, length):
     if length <= 0 or length > balance.remaining:
         raise Rejected('requested piece does not fit')
     return balance.used, balance.used + length
+
+
+def planned_cut(balance, length, feed_reserve):
+    """Geometry for one confirmation against the live roll frontier.
+
+    The registered leader sits before the unused start and never occupies face
+    stock. It can absorb the feed-side reserve only while the roll is untouched;
+    any remaining reserve becomes trim waste inside the face range.
+    """
+    if balance.retired:
+        raise Rejected('roll has been retired')
+    if length <= 0:
+        raise Rejected('requested piece must be positive')
+    leader_available = balance.material.leader if balance.used == 0 else 0
+    from_leader = min(feed_reserve, leader_available)
+    trim = feed_reserve - from_leader
+    start = balance.used + trim
+    end = start + length
+    if end > balance.material.length:
+        raise Rejected('requested piece does not fit')
+    return {'start': start, 'end': end, 'trim': trim, 'leader_reserve': from_leader,
+            'feed_reserve': feed_reserve, 'remaining_after': balance.material.length - end}
 
 
 def debit(db, balance, end):
